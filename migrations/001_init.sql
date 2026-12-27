@@ -123,7 +123,7 @@ create table if not exists sessions (
 
 insert into settings (key, value) values
   ('wallet_cents', '0'),
-  ('character_name', 'Joan Salvatella'),
+  ('character_name', 'Nivel 0'),
   ('channel_name', 'Nivel 0')
 on conflict (key) do nothing;
 

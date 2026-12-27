@@ -192,7 +192,7 @@ export async function loadState(): Promise<GameState> {
   }
 
   return {
-    characterName: setting.character_name || "Joan Salvatella",
+    characterName: setting.channel_name || "Nivel 0",
     channelName: setting.channel_name || "Nivel 0",
     walletCents: Number(setting.wallet_cents ?? 0),
     eras: eras.map(

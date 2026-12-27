@@ -21,6 +21,7 @@ export function SkillTree({
   const [creating, setCreating] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef(new Map<number, HTMLElement>());
+  const orbRefs = useRef(new Map<number, HTMLElement>());
   const [lines, setLines] = useState<Line[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
@@ -46,20 +47,54 @@ export function SkillTree({
       const box = board.getBoundingClientRect();
       setSize({ w: board.scrollWidth, h: board.scrollHeight });
       const next: Line[] = [];
+      const toBoard = (x: number, y: number) => ({
+        x: x - box.left + board.scrollLeft,
+        y: y - box.top + board.scrollTop,
+      });
       for (const skill of state.skills) {
-        const to = nodeRefs.current.get(skill.id);
-        if (!to) continue;
-        const tb = to.getBoundingClientRect();
+        const toOrb = orbRefs.current.get(skill.id);
+        const toNode = nodeRefs.current.get(skill.id);
+        if (!toOrb || !toNode) continue;
+        const tb = toOrb.getBoundingClientRect();
+        const tn = toNode.getBoundingClientRect();
         for (const reqId of skill.prerequisiteIds) {
-          const from = nodeRefs.current.get(reqId);
-          if (!from) continue;
-          const fb = from.getBoundingClientRect();
+          const fromOrb = orbRefs.current.get(reqId);
+          const fromNode = nodeRefs.current.get(reqId);
+          if (!fromOrb || !fromNode) continue;
+          const fb = fromOrb.getBoundingClientRect();
+          const fn = fromNode.getBoundingClientRect();
           const req = state.skills.find((item) => item.id === reqId);
+          const fromCy = fb.top + fb.height / 2;
+          const toCy = tb.top + tb.height / 2;
+          const fromCx = fb.left + fb.width / 2;
+          const toCx = tb.left + tb.width / 2;
+          let startX = fromCx;
+          let startY = fromCy;
+          let endX = toCx;
+          let endY = toCy;
+          if (Math.abs(toCy - fromCy) < 36) {
+            if (toCx >= fromCx) {
+              startX = fb.right;
+              endX = tb.left;
+            } else {
+              startX = fb.left;
+              endX = tb.right;
+            }
+          } else if (toCy > fromCy) {
+            startY = fn.bottom + 2;
+            endY = tb.top - 2;
+          } else {
+            startY = fb.top - 2;
+            endX = tn.left + tn.width / 2;
+            endY = tn.bottom + 2;
+          }
+          const start = toBoard(startX, startY);
+          const end = toBoard(endX, endY);
           next.push({
-            x1: fb.left + fb.width / 2 - box.left + board.scrollLeft,
-            y1: fb.top + fb.height / 2 - box.top + board.scrollTop,
-            x2: tb.left + tb.width / 2 - box.left + board.scrollLeft,
-            y2: tb.top + tb.height / 2 - box.top + board.scrollTop,
+            x1: start.x,
+            y1: start.y,
+            x2: end.x,
+            y2: end.y,
             on: (req?.level ?? 0) >= 1,
           });
         }
@@ -115,7 +150,11 @@ export function SkillTree({
           {lines.map((line, index) => (
             <path
               key={index}
-              d={`M ${line.x1} ${line.y1} C ${line.x1} ${(line.y1 + line.y2) / 2}, ${line.x2} ${(line.y1 + line.y2) / 2}, ${line.x2} ${line.y2}`}
+              d={
+                Math.abs(line.y2 - line.y1) < 36
+                  ? `M ${line.x1} ${line.y1} L ${line.x2} ${line.y2}`
+                  : `M ${line.x1} ${line.y1} C ${line.x1} ${(line.y1 + line.y2) / 2}, ${line.x2} ${(line.y1 + line.y2) / 2}, ${line.x2} ${line.y2}`
+              }
               fill="none"
               stroke={line.on ? "#62e07a" : "#e0b84e"}
               strokeWidth={line.on ? 4 : 3}
@@ -145,12 +184,16 @@ export function SkillTree({
                           className={`skill-node ${status} ${live?.id === skill.id ? "selected" : ""}`}
                           onClick={() => setSelected(skill)}
                           title={skill.name}
+                          ref={(node) => {
+                            if (node) nodeRefs.current.set(skill.id, node);
+                            else nodeRefs.current.delete(skill.id);
+                          }}
                         >
                           <span
                             className="orb"
                             ref={(node) => {
-                              if (node) nodeRefs.current.set(skill.id, node);
-                              else nodeRefs.current.delete(skill.id);
+                              if (node) orbRefs.current.set(skill.id, node);
+                              else orbRefs.current.delete(skill.id);
                             }}
                           >
                             <Icon name={skillGlyph(skill)} />

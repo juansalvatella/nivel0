@@ -80,13 +80,13 @@ export function GameApp() {
   return (
     <main className="app">
       <header className="hud">
-        <div className="portrait" title={state.characterName}>
+        <div className="portrait" title={state.channelName}>
           <Icon name="user" />
         </div>
         <div className="bars">
           <div className="who">
             <strong>{state.channelName}</strong>
-            <span>{state.characterName} · Nv {level}</span>
+            <span>Nv {level}</span>
           </div>
           <div className="bar-row">
             <small>XP</small>
