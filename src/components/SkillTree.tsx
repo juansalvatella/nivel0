@@ -2,10 +2,11 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LEVELS, PILLARS, type GameState, type PillarId, type Skill } from "@/lib/types";
+import { pathD, routeConnector, type Box, type Point } from "@/lib/treeRoute";
 import { api, eraShort, isLocked, PILLAR_GLYPH, PILLAR_SHORT, skillGlyph, skillState } from "@/lib/ui";
 import { Icon } from "./icons";
 
-type Line = { x1: number; y1: number; x2: number; y2: number; on: boolean };
+type Line = { d: string; on: boolean };
 
 export function SkillTree({
   state,
@@ -51,6 +52,18 @@ export function SkillTree({
         x: x - box.left + board.scrollLeft,
         y: y - box.top + board.scrollTop,
       });
+      const toBox = (rect: DOMRect): Box => {
+        const origin = toBoard(rect.left, rect.top);
+        return { left: origin.x, top: origin.y, right: origin.x + rect.width, bottom: origin.y + rect.height };
+      };
+      const obstacles: { id: number | null; box: Box }[] = [];
+      for (const [id, node] of nodeRefs.current) obstacles.push({ id, box: toBox(node.getBoundingClientRect()) });
+      for (const label of board.querySelectorAll(".era-label, .pillar-col header")) {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const rect = range.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) obstacles.push({ id: null, box: toBox(rect) });
+      }
       for (const skill of state.skills) {
         const toOrb = orbRefs.current.get(skill.id);
         const toNode = nodeRefs.current.get(skill.id);
@@ -68,33 +81,23 @@ export function SkillTree({
           const toCy = tb.top + tb.height / 2;
           const fromCx = fb.left + fb.width / 2;
           const toCx = tb.left + tb.width / 2;
-          let startX = fromCx;
-          let startY = fromCy;
-          let endX = toCx;
-          let endY = toCy;
+          let start: Point;
+          let end: Point;
           if (Math.abs(toCy - fromCy) < 36) {
-            if (toCx >= fromCx) {
-              startX = fb.right;
-              endX = tb.left;
-            } else {
-              startX = fb.left;
-              endX = tb.right;
-            }
+            start = toCx >= fromCx ? toBoard(fb.right + 2, fromCy) : toBoard(fb.left - 2, fromCy);
+            end = toCx >= fromCx ? toBoard(tb.left - 2, toCy) : toBoard(tb.right + 2, toCy);
           } else if (toCy > fromCy) {
-            startY = fn.bottom + 2;
-            endY = tb.top - 2;
+            start = toBoard(fromCx, fn.bottom + 3);
+            end = toBoard(toCx, tb.top - 3);
           } else {
-            startY = fb.top - 2;
-            endX = tn.left + tn.width / 2;
-            endY = tn.bottom + 2;
+            start = toBoard(fromCx, fb.top - 3);
+            end = toBoard(tn.left + tn.width / 2, tn.bottom + 3);
           }
-          const start = toBoard(startX, startY);
-          const end = toBoard(endX, endY);
+          const blockers = obstacles
+            .filter((item) => item.id !== skill.id && item.id !== reqId)
+            .map((item) => item.box);
           next.push({
-            x1: start.x,
-            y1: start.y,
-            x2: end.x,
-            y2: end.y,
+            d: pathD(routeConnector(start, end, blockers, board.scrollWidth)),
             on: (req?.level ?? 0) >= 1,
           });
         }
@@ -150,11 +153,7 @@ export function SkillTree({
           {lines.map((line, index) => (
             <path
               key={index}
-              d={
-                Math.abs(line.y2 - line.y1) < 36
-                  ? `M ${line.x1} ${line.y1} L ${line.x2} ${line.y2}`
-                  : `M ${line.x1} ${line.y1} C ${line.x1} ${(line.y1 + line.y2) / 2}, ${line.x2} ${(line.y1 + line.y2) / 2}, ${line.x2} ${line.y2}`
-              }
+              d={line.d}
               fill="none"
               stroke={line.on ? "#7dff96" : "#f0d27a"}
               strokeWidth={line.on ? 5 : 4}

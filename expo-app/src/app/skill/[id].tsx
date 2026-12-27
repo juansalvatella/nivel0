@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
-import { Button, Field, Muted, Screen, Title } from "@/components/ui";
+import { Button, Field, LevelPips, Muted, Screen } from "@/components/ui";
 
 export default function SkillScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,7 +30,7 @@ export default function SkillScreen() {
 
   return (
     <Screen>
-      <Title>{creating ? "Nueva" : skill?.name ?? "Habilidad"}</Title>
+      {!creating ? <LevelPips level={skill?.level ?? 0} /> : null}
       {!creating ? <Muted>Nv {skill?.level ?? 0}</Muted> : null}
       <Field label="Nombre" value={name} onChangeText={setName} />
       {!creating ? <Field label="Nivel" value={level} onChangeText={setLevel} keyboardType="number-pad" /> : null}

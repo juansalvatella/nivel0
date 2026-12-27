@@ -233,7 +233,7 @@ img { image-rendering: auto; }
   pointer-events: none;
   z-index: 3;
 }
-.era-band { position: relative; z-index: 1; margin-bottom: 18px; }
+.era-band { position: relative; z-index: 1; margin-bottom: 28px; }
 .era-label {
   display: flex;
   align-items: center;

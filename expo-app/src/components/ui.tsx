@@ -1,6 +1,8 @@
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { SymbolView } from "expo-symbols";
 import React from "react";
+import { Platform } from "react-native";
 import {
   ActivityIndicator,
   Pressable,
@@ -28,6 +30,7 @@ export function Screen({
   return (
     <ScrollView
       style={styles.screen}
+      contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 28, gap: 12 }}
       refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={theme.gold} /> : undefined}
     >
@@ -89,9 +92,10 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
   );
 }
 
-export function Empty({ label }: { label: string }) {
+export function Empty({ icon, label }: { icon: string; label: string }) {
   return (
     <View style={styles.empty}>
+      <Symbol name={icon} size={34} />
       <Text style={styles.muted}>{label}</Text>
     </View>
   );
@@ -101,8 +105,87 @@ export function Loading() {
   return <ActivityIndicator color={theme.gold} />;
 }
 
-export function Symbol({ name }: { name: string }) {
-  return <SymbolView name={name as never} tintColor={theme.gold} size={22} />;
+const ION: Record<string, keyof typeof Ionicons.glyphMap> = {
+  "person.fill": "person",
+  "coloncurrencysign.circle.fill": "logo-euro",
+  "coloncurrencysign.circle": "logo-euro",
+  "flag.fill": "flag",
+  flag: "flag-outline",
+  "chevron.right": "chevron-forward",
+  "arrow.up.circle.fill": "arrow-up-circle",
+  "plus.square.fill": "add-circle",
+  plus: "add",
+  "leaf.fill": "leaf",
+  "flame.fill": "flame",
+  "hammer.fill": "hammer",
+  "bag.fill": "bag",
+  bag: "bag-outline",
+  "lock.fill": "lock-closed",
+  "trophy.fill": "trophy",
+  trophy: "trophy-outline",
+  "chart.bar.fill": "stats-chart",
+  "list.bullet": "list",
+  "point.3.connected.trianglepath.dotted": "git-network-outline",
+  "camera.macro": "flower",
+  "drop.fill": "water",
+  "fork.knife": "restaurant",
+  "shippingbox.fill": "cube",
+  "cup.and.saucer.fill": "cafe",
+  "cube.fill": "cube",
+  "wrench.and.screwdriver.fill": "construct",
+  "lock.open.fill": "lock-open",
+  scissors: "cut",
+  "wrench.fill": "build",
+  "cpu.fill": "hardware-chip",
+  "tag.fill": "pricetag",
+  "arrow.left.arrow.right": "swap-horizontal",
+  "doc.text.fill": "document-text",
+  "play.rectangle.fill": "play",
+  "circle.fill": "ellipse",
+};
+
+export function Symbol({ name, color = theme.gold, size = 22 }: { name: string; color?: string; size?: number }) {
+  if (Platform.OS !== "ios") {
+    return <Ionicons name={ION[name] ?? "ellipse"} color={color} size={size} />;
+  }
+  return <SymbolView name={name as never} tintColor={color} size={size} />;
+}
+
+export function HeaderAdd({ onPress, label }: { onPress: () => void; label: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+        onPress();
+      }}
+      hitSlop={8}
+      style={{ paddingHorizontal: 4 }}
+    >
+      <Symbol name="plus" color={theme.gold2} size={24} />
+    </Pressable>
+  );
+}
+
+export function LevelPips({ level }: { level: number }) {
+  return (
+    <View style={{ flexDirection: "row", gap: 4 }}>
+      {[1, 2, 3, 4].map((pip) => (
+        <View
+          key={pip}
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: 99,
+            backgroundColor: level >= pip ? theme.green : "#2a241c",
+            borderWidth: 1,
+            borderColor: level >= pip ? theme.green : theme.line,
+          }}
+        />
+      ))}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -142,5 +225,5 @@ const styles = StyleSheet.create({
   },
   error: { gap: 8, padding: 12, borderRadius: 12, backgroundColor: "#2a1614" },
   errorText: { color: "#ffd0d2" },
-  empty: { padding: 24, alignItems: "center" },
+  empty: { paddingVertical: 36, alignItems: "center", gap: 10 },
 });

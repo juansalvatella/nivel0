@@ -4,7 +4,7 @@ import { Switch, Text, View } from "react-native";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import { theme } from "@/lib/theme";
-import { Button, Field, Screen, Title } from "@/components/ui";
+import { Button, Field, Screen } from "@/components/ui";
 
 export default function EpisodeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,7 +44,6 @@ export default function EpisodeScreen() {
 
   return (
     <Screen>
-      <Title>{creating ? "Misión" : `#${episode?.number}`}</Title>
       <Field label="Título" value={title} onChangeText={setTitle} />
       <Field label="Proceso" value={process} onChangeText={setProcess} multiline />
       <Field label="Fallos" value={failures} onChangeText={setFailures} multiline />

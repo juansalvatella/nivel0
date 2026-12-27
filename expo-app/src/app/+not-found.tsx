@@ -5,7 +5,7 @@ import { theme } from "@/lib/theme";
 export default function NotFound() {
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: theme.bg }}>
-      <Link href="/"><Text style={{ color: theme.gold2 }}>Volver</Text></Link>
+      <Link href="/index"><Text style={{ color: theme.gold2 }}>Volver</Text></Link>
     </View>
   );
 }

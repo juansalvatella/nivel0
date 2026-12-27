@@ -3,7 +3,7 @@ import { Text } from "react-native";
 import { api, euros } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import { theme } from "@/lib/theme";
-import { Button, Card, Field, Muted, Screen, Title } from "@/components/ui";
+import { Button, Card, Empty, Field, Muted, Screen, Title } from "@/components/ui";
 
 export default function WalletScreen() {
   const { state, session, mutate, refresh, refreshing } = useStore();
@@ -35,6 +35,7 @@ export default function WalletScreen() {
           })
         }
       />
+      {(state?.wallet ?? []).length === 0 ? <Empty icon="coloncurrencysign.circle" label="Sin movimientos" /> : null}
       {(state?.wallet ?? []).map((entry) => (
         <Card key={entry.id}>
           <Text style={{ color: theme.text }}>{entry.title}</Text>

@@ -3,14 +3,14 @@ import { Text } from "react-native";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import { theme } from "@/lib/theme";
-import { Button, Card, Field, Screen, Title } from "@/components/ui";
+import { Button, Card, Empty, Field, Screen } from "@/components/ui";
 
 export default function RulesScreen() {
   const { state, session, mutate, refresh, refreshing } = useStore();
   const [draft, setDraft] = useState((state?.rules ?? []).map((rule) => rule.body).join("\n"));
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Title>Normas</Title>
+      {(state?.rules ?? []).length === 0 ? <Empty icon="list.bullet" label="Sin normas" /> : null}
       {(state?.rules ?? []).map((rule) => (
         <Card key={rule.id}><Text style={{ color: theme.text }}>{rule.body}</Text></Card>
       ))}

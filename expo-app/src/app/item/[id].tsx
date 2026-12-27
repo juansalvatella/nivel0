@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
-import { Button, Field, Screen, Title } from "@/components/ui";
+import { Button, Field, Screen } from "@/components/ui";
 
 export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,7 +16,6 @@ export default function ItemScreen() {
 
   return (
     <Screen>
-      <Title>{creating ? "Objeto" : item?.name ?? "Objeto"}</Title>
       <Field label="Nombre" value={name} onChangeText={setName} />
       <Field label="Cantidad" value={quantity} onChangeText={setQuantity} keyboardType="decimal-pad" />
       <Field label="Icono" value={icon} onChangeText={setIcon} />
