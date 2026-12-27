@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/migrate.mjs",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "NODE_ENV=production tsx --test --test-concurrency=1 src/lib/*.test.ts"
+    "test": "NODE_ENV=test tsx --test --test-concurrency=1 src/lib/*.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

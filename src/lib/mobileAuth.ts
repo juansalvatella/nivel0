@@ -58,6 +58,9 @@ function isEmailAllowed(email: string) {
 async function authSecret() {
   const fromEnv = process.env.AUTH_SECRET?.trim() ?? "";
   if (fromEnv) return fromEnv;
+  if (process.env.NODE_ENV === "production") {
+    throw new HttpError("Falta AUTH_SECRET.", 503);
+  }
   try {
     const existing = (await readFile(LOCAL_SECRET_FILE, "utf8")).trim();
     if (existing) return existing;

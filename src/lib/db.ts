@@ -34,8 +34,8 @@ export async function sql<T = Record<string, unknown>>(
   }
   const building =
     process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";
-  if (published && !building) {
-    throw new Error("DATABASE_URL is not set: declare the database in cursor-app.json and publish again");
+  if (!building && (published || process.env.NODE_ENV === "production")) {
+    throw new Error("DATABASE_URL is not set");
   }
   cache.dbLocal ??= startLocal().catch((error: unknown) => {
     cache.dbLocal = undefined;
@@ -64,6 +64,11 @@ export async function withTransaction<T>(fn: (tx: SqlClient) => Promise<T>): Pro
     }
   }
 
+  const building =
+    process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";
+  if (!building && (published || process.env.NODE_ENV === "production")) {
+    throw new Error("DATABASE_URL is not set");
+  }
   cache.dbLocal ??= startLocal().catch((error: unknown) => {
     cache.dbLocal = undefined;
     throw error;
@@ -78,7 +83,7 @@ export async function withTransaction<T>(fn: (tx: SqlClient) => Promise<T>): Pro
 }
 
 async function startLocal(): Promise<PGlite> {
-  const db = new PGlite(process.env.NODE_ENV === "production" ? undefined : ".pglite");
+  const db = new PGlite(process.env.NODE_ENV === "test" ? undefined : ".pglite");
   try {
     await db.exec("create table if not exists schema_migrations (name text primary key)");
     const done = new Set(

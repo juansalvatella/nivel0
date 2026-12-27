@@ -26,7 +26,7 @@ function safeEqual(a: string, b: string) {
 export async function getAdminPassword(): Promise<string | null> {
   const fromEnv = process.env.NIVEL0_ADMIN_PASSWORD?.trim() ?? "";
   if (fromEnv) return fromEnv;
-  if (published()) return null;
+  if (published() || process.env.NODE_ENV === "production") return null;
   try {
     const existing = (await readFile(LOCAL_PASSWORD_FILE, "utf8")).trim();
     if (existing) return existing;
