@@ -6,10 +6,10 @@ import { theme } from "@/lib/theme";
 import { Card, Screen, Symbol } from "@/components/ui";
 
 const ROWS = [
+  { label: "Bolsa", icon: "bag.fill", href: "/bolsa" },
+  { label: "Misiones", icon: "flag.fill", href: "/misiones" },
   { label: "Oro", icon: "coloncurrencysign.circle.fill", href: "/wallet" },
-  { label: "Logros", icon: "trophy.fill", href: "/trophies" },
   { label: "Stats", icon: "chart.bar.fill", href: "/stats" },
-  { label: "Normas", icon: "list.bullet", href: "/rules" },
 ] as const;
 
 export default function MoreScreen() {

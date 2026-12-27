@@ -33,6 +33,10 @@ export function skillSymbol(skill: Skill) {
   return SKILL_SYMBOL[skill.name] ?? PILLAR_SYMBOL[skill.pillar] ?? "circle.fill";
 }
 
+export function skillName(skills: Skill[], id: number) {
+  return skills.find((skill) => skill.id === id)?.name ?? `#${id}`;
+}
+
 export function isLocked(skill: Skill, skills: Skill[]) {
   return skill.prerequisiteIds.some((id) => (skills.find((item) => item.id === id)?.level ?? 0) < 1);
 }

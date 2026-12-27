@@ -1,15 +1,13 @@
-import { deleteSkill, updateSkill } from "@/lib/game";
+import { assertPillar, deleteSkill, updateSkill } from "@/lib/game";
 import { asInt, asOptionalInt, asString, handleRouteError, json, readJson } from "@/lib/http";
 import { ownerWrite } from "@/lib/owner";
 import { normalizeYoutubeUrl } from "@/lib/youtube";
-import { PILLARS, type PillarId } from "@/lib/types";
+import type { PillarId } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-function pillarOf(value: unknown): PillarId {
-  const id = asString(value, 1, "pilar", true);
-  if (!PILLARS.some((p) => p.id === id)) throw new Error("pilar");
-  return id as PillarId;
+async function pillarOf(value: unknown): Promise<PillarId> {
+  return assertPillar(asString(value, 8, "pilar", true));
 }
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -23,7 +21,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       : [];
     await updateSkill(id, {
       name: asString(body.name, 80, "nombre", true),
-      pillar: pillarOf(body.pillar),
+      pillar: await pillarOf(body.pillar),
       eraId: asOptionalInt(body.eraId, "era", 1, 1_000_000),
       description: asString(body.description, 400, "descripción"),
       level: asInt(body.level, "nivel", 0, 4),

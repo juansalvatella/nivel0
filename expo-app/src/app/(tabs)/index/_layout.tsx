@@ -1,41 +1,32 @@
 import { router, Stack } from "expo-router";
-import { api } from "@/lib/api";
+import { Pressable, View } from "react-native";
+import { HeaderAdd, Symbol } from "@/components/ui";
 import { stackScreenOptions } from "@/lib/stackOptions";
-import { useStore } from "@/lib/store";
-import { HeaderAdd } from "@/components/ui";
+import { theme } from "@/lib/theme";
 
-function AddMission() {
-  const { state, session, mutate } = useStore();
-  return (
-    <HeaderAdd
-      label="Nueva misión"
-      onPress={() => {
-        const number = (state?.episodes.at(-1)?.number ?? 0) + 1;
-        mutate(async () => {
-          const created = await api<{ id: number }>(
-            "/api/episodes",
-            {
-              method: "POST",
-              body: JSON.stringify({
-                number,
-                title: `Misión ${number}`,
-                date: new Date().toISOString().slice(0, 10),
-                draft: true,
-              }),
-            },
-            session?.token,
-          );
-          router.push(`/episode/${created.id}`);
-        }).catch(() => undefined);
-      }}
-    />
-  );
-}
-
-export default function HoyLayout() {
+export default function TreeLayout() {
   return (
     <Stack screenOptions={stackScreenOptions}>
-      <Stack.Screen name="index" options={{ title: "Hoy", headerRight: () => <AddMission /> }} />
+      <Stack.Screen
+        name="index"
+        options={{
+          title: "Árbol",
+          headerRight: () => (
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Eras"
+                onPress={() => router.push("/eras")}
+                hitSlop={8}
+                style={{ paddingHorizontal: 8 }}
+              >
+                <Symbol name="folder.fill" color={theme.gold2} size={22} />
+              </Pressable>
+              <HeaderAdd label="Nueva habilidad" onPress={() => router.push("/skill/new")} />
+            </View>
+          ),
+        }}
+      />
     </Stack>
   );
 }

@@ -8,6 +8,7 @@ import type {
   GameState,
   InventoryItem,
   InventorySnapshotItem,
+  Pillar,
   PillarId,
   Rule,
   Skill,
@@ -38,9 +39,40 @@ function dateOnly(value: unknown) {
 }
 
 function asPillar(value: unknown): PillarId {
-  const id = str(value);
-  if (PILLARS.some((p) => p.id === id)) return id as PillarId;
-  return "A";
+  const id = str(value).trim();
+  return id || "A";
+}
+
+function fallbackPillars(): Pillar[] {
+  return PILLARS.map((pillar, index) => ({
+    id: pillar.id,
+    name: pillar.name,
+    blurb: pillar.blurb,
+    sortOrder: index,
+  }));
+}
+
+export async function loadPillars(): Promise<Pillar[]> {
+  try {
+    const rows = await sql<Row>("select id, name, blurb, sort_order from pillars order by sort_order, id");
+    if (rows.length === 0) return fallbackPillars();
+    return rows.map(
+      (row): Pillar => ({
+        id: str(row.id),
+        name: str(row.name),
+        blurb: str(row.blurb),
+        sortOrder: num(row.sort_order),
+      }),
+    );
+  } catch {
+    return fallbackPillars();
+  }
+}
+
+export async function assertPillar(id: string) {
+  const pillars = await loadPillars();
+  if (!pillars.some((pillar) => pillar.id === id)) throw new HttpError("Ese pilar no existe.", 400);
+  return id;
 }
 
 function asCategory(value: unknown): Category {
@@ -154,6 +186,7 @@ export async function snapshotInventory(tx?: SqlClient): Promise<InventorySnapsh
 export async function loadState(): Promise<GameState> {
   const [
     settings,
+    pillars,
     eras,
     skills,
     prereqs,
@@ -168,6 +201,7 @@ export async function loadState(): Promise<GameState> {
     crafted,
   ] = await Promise.all([
     sql<Row>("select key, value from settings"),
+    loadPillars(),
     sql<Row>("select id, name, sort_order from eras order by sort_order, id"),
     sql<Row>("select * from skills order by sort_order, id"),
     sql<Row>("select skill_id, requires_id from skill_prerequisites"),
@@ -195,6 +229,7 @@ export async function loadState(): Promise<GameState> {
     characterName: setting.channel_name || "Nivel 0",
     channelName: setting.channel_name || "Nivel 0",
     walletCents: Number(setting.wallet_cents ?? 0),
+    pillars,
     eras: eras.map(
       (row): Era => ({
         id: num(row.id),
@@ -319,6 +354,7 @@ export async function createSkill(input: {
   level4: string;
   prerequisiteIds: number[];
 }) {
+  await assertPillar(input.pillar);
   return withTransaction(async (tx) => {
     const order = await tx.query<{ n: string }>("select coalesce(max(sort_order), -1) + 1 as n from skills");
     const rows = await tx.query<{ id: number }>(
@@ -358,6 +394,7 @@ export async function updateSkill(
     youtubeUrl?: string;
   },
 ) {
+  await assertPillar(input.pillar);
   await withTransaction(async (tx) => {
     const current = await tx.query<Row>("select id, name, level from skills where id = $1", [id]);
     if (!current[0]) throw new HttpError("Esa habilidad no existe.", 404);
@@ -411,6 +448,71 @@ async function replacePrereqs(tx: SqlClient, skillId: number, prerequisiteIds: n
     if (!exists[0]) throw new HttpError("Un prerrequisito no existe.", 400);
     await tx.query("insert into skill_prerequisites (skill_id, requires_id) values ($1, $2)", [skillId, requiresId]);
   }
+  await assertNoPrerequisiteCycle(tx, skillId);
+}
+
+async function assertNoPrerequisiteCycle(tx: SqlClient, startId: number) {
+  const rows = await tx.query<{ skill_id: number; requires_id: number }>(
+    "select skill_id, requires_id from skill_prerequisites",
+  );
+  const edges = new Map<number, number[]>();
+  for (const row of rows) {
+    const list = edges.get(num(row.skill_id)) ?? [];
+    list.push(num(row.requires_id));
+    edges.set(num(row.skill_id), list);
+  }
+  const seen = new Set<number>();
+  const stack = [...(edges.get(startId) ?? [])];
+  while (stack.length) {
+    const current = stack.pop() as number;
+    if (current === startId) throw new HttpError("Los prerrequisitos forman un ciclo.", 400);
+    if (seen.has(current)) continue;
+    seen.add(current);
+    stack.push(...(edges.get(current) ?? []));
+  }
+}
+
+function nextPillarId(existing: string[]) {
+  const used = new Set(existing);
+  for (let code = 65; code <= 90; code += 1) {
+    const id = String.fromCharCode(code);
+    if (!used.has(id)) return id;
+  }
+  for (let n = 1; n < 1000; n += 1) {
+    const id = `P${n}`;
+    if (!used.has(id)) return id;
+  }
+  throw new HttpError("No caben más pilares.", 400);
+}
+
+export async function createPillar(name: string, blurb: string) {
+  const pillars = await loadPillars();
+  const id = nextPillarId(pillars.map((pillar) => pillar.id));
+  const order = pillars.reduce((max, pillar) => Math.max(max, pillar.sortOrder), -1) + 1;
+  await sql("insert into pillars (id, name, blurb, sort_order) values ($1, $2, $3, $4)", [id, name, blurb, order]);
+  return id;
+}
+
+export async function updatePillar(id: string, name: string, blurb: string) {
+  const rows = await sql("update pillars set name = $2, blurb = $3 where id = $1 returning id", [id, name, blurb]);
+  if (!rows[0]) throw new HttpError("Ese pilar no existe.", 404);
+}
+
+export async function deletePillar(id: string) {
+  const used = await sql("select id from skills where pillar = $1 limit 1", [id]);
+  if (used[0]) throw new HttpError("Ese pilar todavía tiene habilidades.", 400);
+  const remaining = await sql<{ n: string }>("select count(*)::text as n from pillars");
+  if (Number(remaining[0]?.n ?? 0) <= 1) throw new HttpError("Tiene que quedar al menos un pilar.", 400);
+  const rows = await sql("delete from pillars where id = $1 returning id", [id]);
+  if (!rows[0]) throw new HttpError("Ese pilar no existe.", 404);
+}
+
+export async function reorderPillars(ids: string[]) {
+  await withTransaction(async (tx) => {
+    for (let i = 0; i < ids.length; i += 1) {
+      await tx.query("update pillars set sort_order = $2 where id = $1", [ids[i], i]);
+    }
+  });
 }
 
 export async function createEra(name: string) {

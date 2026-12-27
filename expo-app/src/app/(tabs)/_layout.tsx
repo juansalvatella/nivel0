@@ -23,10 +23,9 @@ function WebTabs() {
         tabBarShowLabel: true,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Hoy", tabBarIcon: ({ color }) => <TabIcon symbol="bolt.fill" fallback="flash" color={String(color)} /> }} />
-      <Tabs.Screen name="arbol" options={{ title: "Árbol", tabBarIcon: ({ color }) => <TabIcon symbol="point.3.connected.trianglepath.dotted" fallback="git-network" color={String(color)} /> }} />
-      <Tabs.Screen name="bolsa" options={{ title: "Bolsa", tabBarIcon: ({ color }) => <TabIcon symbol="bag.fill" fallback="bag" color={String(color)} /> }} />
-      <Tabs.Screen name="misiones" options={{ title: "Misiones", tabBarIcon: ({ color }) => <TabIcon symbol="flag.fill" fallback="flag" color={String(color)} /> }} />
+      <Tabs.Screen name="index" options={{ title: "Árbol", tabBarIcon: ({ color }) => <TabIcon symbol="point.3.connected.trianglepath.dotted" fallback="git-network" color={String(color)} /> }} />
+      <Tabs.Screen name="plan" options={{ title: "Plan", tabBarIcon: ({ color }) => <TabIcon symbol="map.fill" fallback="map" color={String(color)} /> }} />
+      <Tabs.Screen name="juego" options={{ title: "Juego", tabBarIcon: ({ color }) => <TabIcon symbol="slider.horizontal.3" fallback="options" color={String(color)} /> }} />
       <Tabs.Screen name="mas" options={{ title: "Más", tabBarIcon: ({ color }) => <TabIcon symbol="ellipsis.circle.fill" fallback="ellipsis-horizontal-circle" color={String(color)} /> }} />
     </Tabs>
   );
@@ -37,20 +36,16 @@ export default function TabsLayout() {
   return (
     <NativeTabs tintColor={theme.gold} backgroundColor={theme.tab} iconColor={{ default: theme.muted, selected: theme.gold }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Icon sf={{ default: "bolt", selected: "bolt.fill" }} />
-        <NativeTabs.Trigger.Label>Hoy</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="arbol">
         <NativeTabs.Trigger.Icon sf="point.3.connected.trianglepath.dotted" />
         <NativeTabs.Trigger.Label>Árbol</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="bolsa">
-        <NativeTabs.Trigger.Icon sf={{ default: "bag", selected: "bag.fill" }} />
-        <NativeTabs.Trigger.Label>Bolsa</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="plan">
+        <NativeTabs.Trigger.Icon sf={{ default: "map", selected: "map.fill" }} />
+        <NativeTabs.Trigger.Label>Plan</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="misiones">
-        <NativeTabs.Trigger.Icon sf={{ default: "flag", selected: "flag.fill" }} />
-        <NativeTabs.Trigger.Label>Misiones</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="juego">
+        <NativeTabs.Trigger.Icon sf="slider.horizontal.3" />
+        <NativeTabs.Trigger.Label>Juego</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="mas">
         <NativeTabs.Trigger.Icon sf={{ default: "ellipsis.circle", selected: "ellipsis.circle.fill" }} />

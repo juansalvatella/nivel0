@@ -77,7 +77,11 @@ export function Field(props: TextInputProps & { label: string }) {
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.muted}>{props.label}</Text>
-      <TextInput placeholderTextColor={theme.muted} {...props} style={[styles.input, props.style]} />
+      <TextInput
+        placeholderTextColor={theme.muted}
+        {...props}
+        style={[styles.input, props.multiline ? { minHeight: 88, paddingTop: 10, textAlignVertical: "top" } : null, props.style]}
+      />
     </View>
   );
 }
@@ -142,6 +146,18 @@ const ION: Record<string, keyof typeof Ionicons.glyphMap> = {
   "doc.text.fill": "document-text",
   "play.rectangle.fill": "play",
   "circle.fill": "ellipse",
+  "square.and.pencil": "create-outline",
+  "line.3.horizontal": "reorder-three",
+  "chevron.up": "chevron-up",
+  "chevron.down": "chevron-down",
+  "trash.fill": "trash",
+  "lightbulb.fill": "bulb",
+  "map.fill": "map",
+  "slider.horizontal.3": "options",
+  "checkmark.circle.fill": "checkmark-circle",
+  "circle": "ellipse-outline",
+  "folder.fill": "folder",
+  map: "map-outline",
 };
 
 export function Symbol({ name, color = theme.gold, size = 22 }: { name: string; color?: string; size?: number }) {

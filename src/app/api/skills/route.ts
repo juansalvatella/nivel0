@@ -1,14 +1,12 @@
-import { createSkill, reorderSkills } from "@/lib/game";
+import { assertPillar, createSkill, reorderSkills } from "@/lib/game";
 import { asInt, asOptionalInt, asString, handleRouteError, json, readJson } from "@/lib/http";
 import { ownerWrite } from "@/lib/owner";
-import { PILLARS, type PillarId } from "@/lib/types";
+import type { PillarId } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-function pillarOf(value: unknown): PillarId {
-  const id = asString(value, 1, "pilar", true);
-  if (!PILLARS.some((p) => p.id === id)) throw new Error("pilar");
-  return id as PillarId;
+async function pillarOf(value: unknown): Promise<PillarId> {
+  return assertPillar(asString(value, 8, "pilar", true));
 }
 
 export async function POST(request: Request) {
@@ -25,7 +23,7 @@ export async function POST(request: Request) {
       : [];
     const id = await createSkill({
       name: asString(body.name, 80, "nombre", true),
-      pillar: pillarOf(body.pillar),
+      pillar: await pillarOf(body.pillar),
       eraId: asOptionalInt(body.eraId, "era", 1, 1_000_000),
       description: asString(body.description, 400, "descripción"),
       level1: asString(body.level1, 160, "nivel 1"),
