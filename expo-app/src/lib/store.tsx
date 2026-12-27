@@ -1,11 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
-import { loadState } from "./api";
-import type { GameState, Session } from "./models";
+import { loadPlanning, loadState } from "./api";
+import { EMPTY_PLANNING, type GameState, type PlanningState, type Session } from "./models";
 import { readSession, writeSession } from "./session";
 
 const CACHE_KEY = "nivel0-state";
+const PLAN_CACHE_KEY = "nivel0-planning";
 const LOCK_AFTER_MS = 30_000;
 
 type Store = {
@@ -13,6 +14,7 @@ type Store = {
   session: Session | null;
   locked: boolean;
   state: GameState | null;
+  planning: PlanningState;
   error: string;
   refreshing: boolean;
   setSession: (session: Session | null) => Promise<void>;
@@ -28,6 +30,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [session, setSessionState] = useState<Session | null>(null);
   const [locked, setLocked] = useState(true);
   const [state, setState] = useState<GameState | null>(null);
+  const [planning, setPlanning] = useState<PlanningState>(EMPTY_PLANNING);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
 
@@ -36,8 +39,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       const next = await loadState(session?.token);
       setState(next);
-      setError("");
       await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(next));
+      if (session?.token) {
+        const nextPlanning = await loadPlanning(session.token);
+        setPlanning(nextPlanning);
+        await AsyncStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(nextPlanning));
+      } else {
+        setPlanning(EMPTY_PLANNING);
+        await AsyncStorage.removeItem(PLAN_CACHE_KEY);
+      }
+      setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo actualizar.");
     } finally {
@@ -47,12 +58,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const [savedSession, cached] = await Promise.all([readSession(), AsyncStorage.getItem(CACHE_KEY)]);
+      const [savedSession, cached, cachedPlanning] = await Promise.all([
+        readSession(),
+        AsyncStorage.getItem(CACHE_KEY),
+        AsyncStorage.getItem(PLAN_CACHE_KEY),
+      ]);
       if (cached) {
         try {
           setState(JSON.parse(cached) as GameState);
         } catch {
           // Ignore a broken cache and wait for the network.
+        }
+      }
+      if (savedSession && cachedPlanning) {
+        try {
+          setPlanning(JSON.parse(cachedPlanning) as PlanningState);
+        } catch {
+          // Ignore a broken planning cache.
         }
       }
       setSessionState(savedSession);
@@ -85,12 +107,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       session,
       locked,
       state,
+      planning,
       error,
       refreshing,
       setSession: async (next) => {
         await writeSession(next);
         setSessionState(next);
         setLocked(false);
+        if (!next) {
+          setPlanning(EMPTY_PLANNING);
+          await AsyncStorage.removeItem(PLAN_CACHE_KEY);
+        }
       },
       unlock: () => setLocked(false),
       refresh,
@@ -99,7 +126,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         await refresh();
       },
     }),
-    [ready, session, locked, state, error, refreshing, refresh],
+    [ready, session, locked, state, planning, error, refreshing, refresh],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

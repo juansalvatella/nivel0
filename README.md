@@ -1,6 +1,6 @@
 # Nivel 0
 
-Sitio público y app iPhone del canal Nivel 0: árbol de habilidades, inventario, episodios, trofeos, estadísticas, monedero y reglas.
+Sitio público y app iPhone del canal Nivel 0: árbol de habilidades, inventario, episodios, trofeos, estadísticas, monedero y reglas. La app es el panel privado para administrar el árbol y planificar.
 
 Cualquiera con el enlace puede ver el progreso. Solo el dueño puede editarlo.
 
@@ -10,7 +10,7 @@ En el pie de página, pulsa **Edición** e introduce la contraseña del dueño (
 
 ## App iPhone
 
-El código nativo está en `expo-app/` (Expo SDK 57, bundle `vc.bardok.nivel0`). La app habla con `https://nivel0.tv` y entra con Apple o Google. Face ID desbloquea la sesión.
+El código nativo está en `expo-app/` (Expo SDK 57, bundle `vc.bardok.nivel0`). La app habla con `https://nivel0.tv` y entra con Apple o Google. Face ID desbloquea la sesión. Abre en el árbol: alta, edición, orden y eras. El plan privado (herramientas, materiales, ideas y pasos) solo lo lee el dueño autenticado.
 
 ## Docker en el NAS
 

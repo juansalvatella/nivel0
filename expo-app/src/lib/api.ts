@@ -1,5 +1,5 @@
 import { apiBaseUrl } from "./config";
-import type { GameState, Session } from "./models";
+import type { GameState, PlanningState, Session } from "./models";
 
 export class ApiError extends Error {
   status: number;
@@ -23,6 +23,10 @@ export async function api<T>(path: string, init: RequestInit = {}, token?: strin
 
 export function loadState(token?: string | null) {
   return api<GameState>("/api/state", {}, token);
+}
+
+export function loadPlanning(token: string) {
+  return api<PlanningState>("/api/planning", {}, token);
 }
 
 export function loginApple(body: { identityToken: string; email?: string | null; fullName?: unknown }) {

@@ -45,13 +45,19 @@ function Gate() {
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="skill/[id]" options={{ title: "Habilidad", presentation: "modal" }} />
+          <Stack.Screen name="skill/[id]" options={{ title: "Habilidad" }} />
+          <Stack.Screen name="note/[id]" options={{ title: "Idea" }} />
+          <Stack.Screen name="step/[id]" options={{ title: "Paso" }} />
+          <Stack.Screen name="eras" options={{ title: "Eras" }} />
+          <Stack.Screen name="pillars" options={{ title: "Pilares" }} />
           <Stack.Screen name="item/[id]" options={{ title: "Objeto", presentation: "modal" }} />
           <Stack.Screen name="episode/[id]" options={{ title: "Misión" }} />
           <Stack.Screen name="wallet" options={{ title: "Oro" }} />
           <Stack.Screen name="trophies" options={{ title: "Logros" }} />
           <Stack.Screen name="stats" options={{ title: "Stats" }} />
           <Stack.Screen name="rules" options={{ title: "Normas" }} />
+          <Stack.Screen name="bolsa" options={{ title: "Bolsa" }} />
+          <Stack.Screen name="misiones" options={{ title: "Misiones" }} />
         </Stack>
       )}
     </View>

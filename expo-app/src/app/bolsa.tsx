@@ -5,7 +5,7 @@ import { Swipeable } from "react-native-gesture-handler";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import { theme } from "@/lib/theme";
-import { Empty, ErrorBanner, Muted, Screen, Symbol } from "@/components/ui";
+import { Empty, ErrorBanner, HeaderAdd, Muted, Screen, Symbol } from "@/components/ui";
 
 const SLOT = 72;
 
@@ -16,7 +16,10 @@ export default function BagScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Muted>{items.length} objetos</Muted>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <Muted>{items.length} objetos</Muted>
+        <HeaderAdd label="Añadir objeto" onPress={() => router.push("/item/new")} />
+      </View>
       <ErrorBanner message={error} onRetry={refresh} />
       {items.length === 0 ? <Empty icon="bag" label="Bolsa vacía" /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

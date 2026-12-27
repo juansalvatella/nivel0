@@ -1,69 +1,190 @@
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { euros } from "@/lib/api";
+import { api } from "@/lib/api";
+import { isLocked, skillName, skillState, skillSymbol } from "@/lib/glyphs";
+import { moveId, moveWithinGroup } from "@/lib/order";
 import { useStore } from "@/lib/store";
 import { theme } from "@/lib/theme";
-import { Card, Empty, ErrorBanner, Muted, Screen, Symbol } from "@/components/ui";
+import { Card, Empty, ErrorBanner, LevelPips, Muted, Screen, Symbol } from "@/components/ui";
 
-export default function TodayScreen() {
-  const { state, error, refresh, refreshing } = useStore();
-  const xp = state?.skills.reduce((sum, skill) => sum + skill.level, 0) ?? 0;
-  const max = (state?.skills.length ?? 0) * 4;
-  const level = Math.floor(xp / 4);
-  const open = state?.episodes.find((episode) => episode.draft) ?? null;
+export default function TreeScreen() {
+  const { state, planning, error, refresh, refreshing, mutate, session } = useStore();
+  const [ordering, setOrdering] = useState(false);
+  const skills = state?.skills ?? [];
+  const eras = state?.eras ?? [];
+  const pillars =
+    state?.pillars?.length
+      ? state.pillars
+      : [...new Set(skills.map((skill) => skill.pillar))].map((id, index) => ({ id, name: id, blurb: "", sortOrder: index }));
+
+  const bands = [
+    ...eras.map((era) => ({ key: String(era.id), eraId: era.id as number | null, name: era.name })),
+    { key: "none", eraId: null, name: "Libre" },
+  ];
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Card>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 2, borderColor: theme.gold, alignItems: "center", justifyContent: "center", backgroundColor: "#14110d" }}>
-            <Symbol name="person.fill" size={26} />
-          </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: theme.gold2, fontSize: 20, fontWeight: "700" }}>Nivel {level}</Text>
-            <Muted>XP {xp}/{max || 0}</Muted>
-            <View style={{ height: 8, backgroundColor: "#100e0b", borderRadius: 99, overflow: "hidden" }}>
-              <View style={{ width: `${max ? Math.round((xp / max) * 100) : 0}%`, height: 8, backgroundColor: theme.green }} />
-            </View>
-          </View>
-          <Pressable onPress={() => router.push("/wallet")} style={{ alignItems: "flex-end", gap: 2 }}>
-            <Symbol name="coloncurrencysign.circle.fill" />
-            <Text style={{ color: theme.gold2, fontWeight: "700" }}>{euros(state?.walletCents ?? 0)}</Text>
-          </Pressable>
-        </View>
-      </Card>
       <ErrorBanner message={error} onRetry={refresh} />
-      {open ? (
-        <Pressable onPress={() => router.push(`/episode/${open.id}`)}>
-          <Card>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <Symbol name="flag.fill" />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.gold2, fontSize: 18 }}>#{open.number} {open.title}</Text>
-                <Muted>Borrador</Muted>
-              </View>
-              <Symbol name="chevron.right" color={theme.muted} size={16} />
+      <Pressable onPress={() => setOrdering((value) => !value)} style={{ alignSelf: "flex-end" }}>
+        <Text style={{ color: theme.gold2, fontSize: 16 }}>{ordering ? "Listo" : "Ordenar"}</Text>
+      </Pressable>
+      {skills.length === 0 && eras.length === 0 ? <Empty icon="point.3.connected.trianglepath.dotted" label="Sin árbol" /> : null}
+      {bands.map((band, bandIndex) => {
+        const eraSkills = skills.filter((skill) => skill.eraId === band.eraId);
+        if (band.eraId == null && eraSkills.length === 0) return null;
+        return (
+          <Card key={band.key}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Text style={{ color: theme.gold2, fontSize: 16, fontWeight: "700", flex: 1 }}>{band.name}</Text>
+              {ordering && band.eraId != null ? (
+                <Reorder
+                  onUp={() =>
+                    mutate(() =>
+                      api("/api/eras", { method: "POST", body: JSON.stringify({ order: moveId(eras.map((era) => era.id), band.eraId as number, -1) }) }, session?.token).then(() => undefined),
+                    )
+                  }
+                  onDown={() =>
+                    mutate(() =>
+                      api("/api/eras", { method: "POST", body: JSON.stringify({ order: moveId(eras.map((era) => era.id), band.eraId as number, 1) }) }, session?.token).then(() => undefined),
+                    )
+                  }
+                />
+              ) : (
+                <Pressable
+                  accessibilityLabel={`Añadir a ${band.name}`}
+                  onPress={() => router.push(band.eraId == null ? "/skill/new" : `/skill/new?eraId=${band.eraId}`)}
+                  hitSlop={8}
+                >
+                  <Symbol name="plus" color={theme.gold2} size={22} />
+                </Pressable>
+              )}
             </View>
+            {eraSkills.length === 0 ? <Muted>Vacía</Muted> : null}
+            {pillars
+              .filter((pillar) => eraSkills.some((skill) => skill.pillar === pillar.id))
+              .map((pillar) => (
+                <View key={pillar.id} style={{ gap: 8 }}>
+                  <Muted>
+                    {pillar.id} · {pillar.name}
+                  </Muted>
+                  {eraSkills
+                    .filter((skill) => skill.pillar === pillar.id)
+                    .map((skill) => {
+                      const status = skillState(skill, skills);
+                      const locked = isLocked(skill, skills);
+                      const reqs = skill.prerequisiteIds.map((id) => skillName(skills, id));
+                      const opens = skills.filter((item) => item.prerequisiteIds.includes(skill.id)).map((item) => item.name);
+                      const planned = planning.skillPlans.some(
+                        (plan) => plan.skillId === skill.id && (plan.tools || plan.materials || plan.episodeIdeas || plan.notes),
+                      );
+                      return (
+                        <Pressable
+                          key={skill.id}
+                          onPress={() => router.push(`/skill/${skill.id}`)}
+                          style={{
+                            flexDirection: "row",
+                            gap: 10,
+                            paddingVertical: 8,
+                            opacity: locked ? 0.7 : 1,
+                            borderTopWidth: 1,
+                            borderTopColor: theme.line,
+                          }}
+                        >
+                          <View
+                            style={{
+                              width: 46,
+                              height: 46,
+                              borderRadius: 23,
+                              borderWidth: 2,
+                              borderColor: status === "leveled" ? theme.green : status === "available" ? theme.gold : "#3d3830",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              backgroundColor: "#14110d",
+                            }}
+                          >
+                            <Symbol name={skillSymbol(skill)} color={status === "locked" ? theme.muted : status === "leveled" ? theme.green : theme.gold} size={20} />
+                            {locked ? (
+                              <View style={{ position: "absolute", right: -3, top: -3 }}>
+                                <Symbol name="lock.fill" color={theme.muted} size={12} />
+                              </View>
+                            ) : null}
+                          </View>
+                          <View style={{ flex: 1, gap: 3 }}>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                              <Text style={{ color: theme.text, fontSize: 16, fontWeight: "600", flex: 1 }}>{skill.name}</Text>
+                              <Text style={{ color: theme.gold2, fontWeight: "700" }}>{skill.level}</Text>
+                            </View>
+                            <LevelPips level={skill.level} />
+                            {reqs.length ? <Text style={{ color: theme.gold, fontSize: 13 }}>← {reqs.join(" · ")}</Text> : null}
+                            {opens.length ? <Text style={{ color: theme.muted, fontSize: 13 }}>→ {opens.join(" · ")}</Text> : null}
+                            {planned ? <Text style={{ color: theme.muted, fontSize: 12 }}>Plan</Text> : null}
+                          </View>
+                          {ordering ? (
+                            <Reorder
+                              onUp={() =>
+                                mutate(() =>
+                                  api(
+                                    "/api/skills",
+                                    {
+                                      method: "POST",
+                                      body: JSON.stringify({
+                                        order: moveWithinGroup(
+                                          skills.map((item) => item.id),
+                                          eraSkills.map((item) => item.id),
+                                          skill.id,
+                                          -1,
+                                        ),
+                                      }),
+                                    },
+                                    session?.token,
+                                  ).then(() => undefined),
+                                )
+                              }
+                              onDown={() =>
+                                mutate(() =>
+                                  api(
+                                    "/api/skills",
+                                    {
+                                      method: "POST",
+                                      body: JSON.stringify({
+                                        order: moveWithinGroup(
+                                          skills.map((item) => item.id),
+                                          eraSkills.map((item) => item.id),
+                                          skill.id,
+                                          1,
+                                        ),
+                                      }),
+                                    },
+                                    session?.token,
+                                  ).then(() => undefined),
+                                )
+                              }
+                            />
+                          ) : (
+                            <Symbol name="chevron.right" color={theme.muted} size={16} />
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                </View>
+              ))}
           </Card>
-        </Pressable>
-      ) : (
-        <Empty icon="flag" label="Sin misión abierta" />
-      )}
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <Quick icon="arrow.up.circle.fill" label="Subir" onPress={() => router.push("/arbol")} />
-        <Quick icon="plus.square.fill" label="Objeto" onPress={() => router.push("/item/new")} />
-        <Quick icon="coloncurrencysign.circle.fill" label="Oro" onPress={() => router.push("/wallet")} />
-      </View>
+        );
+      })}
     </Screen>
   );
 }
 
-function Quick({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+function Reorder({ onUp, onDown }: { onUp: () => void; onDown: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, borderRadius: 14, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.line }}>
-      <Symbol name={icon} />
-      <Text style={{ color: theme.text, fontSize: 13 }}>{label}</Text>
-    </Pressable>
+    <View style={{ justifyContent: "center", gap: 4 }}>
+      <Pressable onPress={onUp} hitSlop={6}>
+        <Symbol name="chevron.up" color={theme.gold2} size={16} />
+      </Pressable>
+      <Pressable onPress={onDown} hitSlop={6}>
+        <Symbol name="chevron.down" color={theme.gold2} size={16} />
+      </Pressable>
+    </View>
   );
 }

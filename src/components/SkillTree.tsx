@@ -4,6 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LEVELS, PILLARS, type GameState, type PillarId, type Skill } from "@/lib/types";
 import { pathD, routeConnector, type Box, type Point } from "@/lib/treeRoute";
 import { api, eraShort, isLocked, PILLAR_GLYPH, PILLAR_SHORT, skillGlyph, skillState } from "@/lib/ui";
+
+function pillarsOf(state: GameState) {
+  return state.pillars?.length ? state.pillars : PILLARS.map((pillar, index) => ({ ...pillar, sortOrder: index }));
+}
 import { Icon } from "./icons";
 
 type Line = { d: string; on: boolean };
@@ -168,11 +172,11 @@ export function SkillTree({
           <div className="era-band" key={band.key}>
             <div className="era-label" title={band.name}>{band.short} · {band.name.replace(/^Era\s*\d+\s*·\s*/i, "")}</div>
             <div className="pillar-cols">
-              {PILLARS.filter((pillar) => band.skills.some((skill) => skill.pillar === pillar.id)).map((pillar) => (
+              {pillarsOf(state).filter((pillar) => band.skills.some((skill) => skill.pillar === pillar.id)).map((pillar) => (
                 <div className="pillar-col" key={pillar.id}>
                   <header title={pillar.name}>
-                    <Icon name={PILLAR_GLYPH[pillar.id]} />
-                    {pillar.id} {PILLAR_SHORT[pillar.id]}
+                    <Icon name={PILLAR_GLYPH[pillar.id] ?? "tree"} />
+                    {pillar.id} {PILLAR_SHORT[pillar.id] ?? pillar.name}
                   </header>
                   <div className="node-stack">
                     {band.skills.filter((skill) => skill.pillar === pillar.id).map((skill) => {
@@ -398,7 +402,7 @@ function SkillForm({
 }) {
   const [form, setForm] = useState({
     name: skill?.name ?? "",
-    pillar: skill?.pillar ?? "A",
+    pillar: skill?.pillar ?? pillarsOf(state)[0]?.id ?? "A",
     eraId: skill?.eraId ? String(skill.eraId) : "",
     description: skill?.description ?? "",
     level: skill?.level ?? 0,
@@ -432,7 +436,7 @@ function SkillForm({
         <label>Nombre<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
         <label>Pilar
           <select value={form.pillar} onChange={(e) => setForm({ ...form, pillar: e.target.value as PillarId })}>
-            {PILLARS.map((pillar) => <option key={pillar.id} value={pillar.id}>{pillar.name}</option>)}
+            {pillarsOf(state).map((pillar) => <option key={pillar.id} value={pillar.id}>{pillar.name}</option>)}
           </select>
         </label>
         <label>Era

@@ -59,7 +59,7 @@ export default function LoginScreen() {
   return (
     <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 16, backgroundColor: theme.bg }}>
       <Text style={{ color: theme.gold2, fontSize: 34, fontWeight: "800" }}>Nivel 0</Text>
-      <Text style={{ color: theme.muted, fontSize: 16 }}>Entra para ver y registrar el progreso.</Text>
+      <Text style={{ color: theme.muted, fontSize: 16 }}>Entra para administrar el árbol.</Text>
       <ErrorBanner message={error} />
       {Platform.OS === "ios" ? (
         <AppleAuthentication.AppleAuthenticationButton

@@ -1,6 +1,6 @@
-import type { GameState, PillarId, Skill } from "./types";
+import type { GameState, Skill } from "./types";
 
-export const PILLAR_SHORT: Record<PillarId, string> = {
+export const PILLAR_SHORT: Record<string, string> = {
   A: "Bio",
   B: "Forja",
   C: "Taller",
@@ -29,7 +29,7 @@ export const SKILL_GLYPH: Record<string, string> = {
   "Contenido digital": "play",
 };
 
-export const PILLAR_GLYPH: Record<PillarId, string> = {
+export const PILLAR_GLYPH: Record<string, string> = {
   A: "leaf",
   B: "flame",
   C: "wrench",
@@ -46,7 +46,7 @@ export const CATEGORY_GLYPH: Record<string, string> = {
 export const RULE_GLYPHS = ["coin", "leaf", "clock", "stairs", "hammer"] as const;
 
 export function skillGlyph(skill: Skill) {
-  return SKILL_GLYPH[skill.name] ?? PILLAR_GLYPH[skill.pillar];
+  return SKILL_GLYPH[skill.name] ?? PILLAR_GLYPH[skill.pillar] ?? "tree";
 }
 
 export function isLocked(skill: Skill, skills: Skill[]) {

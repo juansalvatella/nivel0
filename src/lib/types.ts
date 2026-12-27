@@ -15,8 +15,15 @@ export const PILLARS = [
 
 export const CATEGORIES = ["Recolectado", "Fabricado", "Comprado", "Intercambiado"] as const;
 
-export type PillarId = (typeof PILLARS)[number]["id"];
+export type PillarId = string;
 export type Category = (typeof CATEGORIES)[number];
+
+export type Pillar = {
+  id: string;
+  name: string;
+  blurb: string;
+  sortOrder: number;
+};
 
 export type Era = {
   id: number;
@@ -126,6 +133,7 @@ export type GameState = {
   characterName: string;
   channelName: string;
   walletCents: number;
+  pillars: Pillar[];
   eras: Era[];
   skills: Skill[];
   inventory: InventoryItem[];

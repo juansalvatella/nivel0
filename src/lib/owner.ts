@@ -10,4 +10,8 @@ export async function ownerWrite(request: Request) {
   return requireOwner(request);
 }
 
+export async function ownerRead(request: Request) {
+  return requireOwner(request);
+}
+
 export { error, handleRouteError };
