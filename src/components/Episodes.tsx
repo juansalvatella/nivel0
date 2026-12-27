@@ -61,7 +61,7 @@ export function Episodes({
                   <span className="num">#{episode.number}</span>
                   <span>
                     <strong>{episode.title}</strong>
-                    <small>{linked?.name ?? "—"} · {formatDate(episode.date)}</small>
+                    <small>{episode.draft ? "Borrador · " : ""}{linked?.name ?? "—"} · {formatDate(episode.date)}</small>
                   </span>
                   <span className="badges">
                     {episode.leveledUp ? <span className="badge-mini" title="Subió de nivel"><Icon name="star" /></span> : null}

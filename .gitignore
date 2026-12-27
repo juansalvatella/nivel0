@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -43,3 +44,10 @@ next-env.d.ts
 # local database and owner password (never commit)
 .pglite/
 .local-admin-password
+.local-auth-secret
+expo-app/node_modules/
+expo-app/.expo/
+expo-app/dist/
+expo-app/ios/
+expo-app/android/
+expo-app/web-build/

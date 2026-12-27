@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.pglite
+.local-admin-password
+.local-auth-secret
+expo-app
+*.md
+.env*

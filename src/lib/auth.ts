@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { sql } from "./db";
 import { error } from "./http";
+import { bearerToken, verifyAppSession } from "./mobileAuth";
 
 const COOKIE = "n0_owner";
 const SESSION_DAYS = 30;
@@ -52,6 +53,8 @@ function readCookie(request: Request, name: string) {
 }
 
 export async function isOwner(request: Request) {
+  const bearer = bearerToken(request);
+  if (bearer) return (await verifyAppSession(bearer)) !== null;
   const token = readCookie(request, COOKIE);
   if (!token) return false;
   const rows = await sql<{ token_hash: string }>(

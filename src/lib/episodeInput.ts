@@ -23,6 +23,7 @@ export function parseEpisode(body: Record<string, unknown>) {
     endingNotes: asString(body.endingNotes, 800, "inventario final"),
     applyLevel: asBool(body.applyLevel),
     applySale: asBool(body.applySale),
+    draft: asBool(body.draft),
   };
 }
 

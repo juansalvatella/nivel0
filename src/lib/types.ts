@@ -104,6 +104,7 @@ export type Episode = {
   saleApplied: boolean;
   endingInventory: InventorySnapshotItem[];
   endingNotes: string;
+  draft: boolean;
 };
 
 export type Trophy = {

@@ -156,10 +156,11 @@ export function SkillTree({
                   : `M ${line.x1} ${line.y1} C ${line.x1} ${(line.y1 + line.y2) / 2}, ${line.x2} ${(line.y1 + line.y2) / 2}, ${line.x2} ${line.y2}`
               }
               fill="none"
-              stroke={line.on ? "#62e07a" : "#e0b84e"}
-              strokeWidth={line.on ? 4 : 3}
-              strokeDasharray={line.on ? undefined : "7 6"}
-              opacity={line.on ? 1 : 0.85}
+              stroke={line.on ? "#7dff96" : "#f0d27a"}
+              strokeWidth={line.on ? 5 : 4}
+              strokeDasharray={line.on ? undefined : "8 6"}
+              opacity={1}
+              strokeLinecap="round"
             />
           ))}
         </svg>

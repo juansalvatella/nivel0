@@ -280,6 +280,7 @@ export async function loadState(): Promise<GameState> {
         saleApplied: Boolean(row.sale_applied),
         endingInventory: parseSnapshot(row.ending_inventory),
         endingNotes: str(row.ending_notes),
+        draft: Boolean(row.draft),
       }),
     ),
     trophies: trophies.map(
@@ -717,9 +718,11 @@ type EpisodeInput = {
   endingNotes: string;
   applyLevel: boolean;
   applySale: boolean;
+  draft: boolean;
 };
 
 async function applyEpisodeEffects(tx: SqlClient, episodeId: number, input: EpisodeInput, previous?: Row) {
+  if (input.draft) return;
   if (input.applyLevel && input.leveledUp && input.skillId != null && input.targetLevel != null) {
     const already = previous ? Boolean(previous.level_applied) : false;
     if (!already) {
@@ -772,8 +775,8 @@ export async function createEpisode(input: EpisodeInput) {
       `insert into episodes (
         number, title, episode_date, youtube_url, skill_id, target_level,
         starting_inventory, starting_notes, process, failures, result,
-        leveled_up, sold, sale_cents, ending_inventory, ending_notes
-      ) values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16)
+        leveled_up, sold, sale_cents, ending_inventory, ending_notes, draft
+      ) values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17)
       returning id`,
       [
         input.number,
@@ -792,6 +795,7 @@ export async function createEpisode(input: EpisodeInput) {
         input.sold ? input.saleCents : 0,
         JSON.stringify(end),
         input.endingNotes,
+        input.draft,
       ],
     );
     const id = num(rows[0].id);
@@ -816,7 +820,7 @@ export async function updateEpisode(id: number, input: EpisodeInput) {
         number = $2, title = $3, episode_date = $4, youtube_url = $5, skill_id = $6, target_level = $7,
         starting_inventory = $8::jsonb, starting_notes = $9, process = $10, failures = $11, result = $12,
         leveled_up = $13, sold = $14, sale_cents = $15, ending_inventory = $16::jsonb, ending_notes = $17,
-        updated_at = now()
+        draft = $18, updated_at = now()
        where id = $1`,
       [
         id,
@@ -836,6 +840,7 @@ export async function updateEpisode(id: number, input: EpisodeInput) {
         input.sold ? input.saleCents : 0,
         JSON.stringify(input.endingInventory),
         input.endingNotes,
+        input.draft,
       ],
     );
     await applyEpisodeEffects(tx, id, input, current[0]);
@@ -844,6 +849,26 @@ export async function updateEpisode(id: number, input: EpisodeInput) {
 
 export async function deleteEpisode(id: number) {
   await sql("delete from episodes where id = $1", [id]);
+}
+
+export async function recordWalletMove(input: {
+  direction: "in" | "out";
+  kind: string;
+  amountCents: number;
+  title: string;
+  notes: string;
+  youtubeUrl: string;
+}) {
+  await withTransaction(async (tx) => {
+    await applyWallet(tx, input);
+    await logActivity(tx, {
+      kind: input.kind,
+      title: input.title,
+      detail: input.notes,
+      youtubeUrl: input.youtubeUrl,
+      amountCents: input.direction === "in" ? input.amountCents : -input.amountCents,
+    });
+  });
 }
 
 export async function savePhoto(mime: string, bytes: Buffer) {
