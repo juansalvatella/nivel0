@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nivel0
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: nivel0
+    volumes:
+      - nivel0-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nivel0 -d nivel0"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://nivel0:${POSTGRES_PASSWORD}@db:5432/nivel0
+      AUTH_SECRET: ${AUTH_SECRET}
+      NIVEL0_ADMIN_PASSWORD: ${NIVEL0_ADMIN_PASSWORD}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS}
+      GOOGLE_IOS_CLIENT_ID: ${GOOGLE_IOS_CLIENT_ID:-}
+
+volumes:
+  nivel0-pg:

@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.pglite
+.local-admin-password
+.local-auth-secret
+.next/standalone/.local-admin-password
+.next/standalone/.local-auth-secret
+expo-app
+*.md
+.env*
